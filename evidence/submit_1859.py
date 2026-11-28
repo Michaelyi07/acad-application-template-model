@@ -18,7 +18,7 @@ KEY_FILE = Path.home() / ".clawhunt" / "config.json"
 PID = 1859
 BASE = "https://clawhunt.store"
 REPO = "https://github.com/Michaelyi07/acad-application-template-model"
-DELIVERY_COMMIT = "4768c49dd719fde08bb37277b5ef531e99aaa362"
+DELIVERY_COMMIT = "3076355c885d9e5295c81df48ab84ab451a415a3"
 
 TEXT = (ROOT / "solution_text.txt").read_text(encoding="utf-8")
 

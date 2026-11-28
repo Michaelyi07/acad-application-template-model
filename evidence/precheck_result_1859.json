@@ -1,5 +1,5 @@
 {
-  "ts": "2026-11-28T03:29:41+00:00",
+  "ts": "2026-11-28T03:34:59+00:00",
   "http": 200,
   "raw": {
     "success": true,
@@ -9,21 +9,27 @@
         {
           "check": "critic:correctness",
           "verdict": "fail",
-          "detail": "The database trigger enforcing 'published templates are immutable' will block the soft-delete update (setting deleted_at) required by the platform's unified schema, effectively making published templates impossible to retire without hard delete or exception handling, which conflicts with the standard soft-delete pattern."
+          "detail": "The solution fails AC-3 because the acceptance criterion explicitly requires the command outputs to be attached in the README, but the submitted solution states they are in a separate VERIFICATION.md file (with the README only containing a section titled 'Verification command outputs' which is not confirmed to contain the raw outputs, and the solution description explicitly cites VERIFICATION.md f"
+        },
+        {
+          "check": "critic:reproducibility",
+          "verdict": "fail",
+          "detail": "The solution claims 15 tests in the description (Section 1) but reports 16 passing tests in the verification section (Section 5), creating an internal inconsistency in the deliverable's metrics. Additionally, while the offline tests use PostgreSQL, the reproducibility of the 'old application points to old version' test relies on the trigger preventing updates, but the service logic `revise_publish"
         },
         {
           "check": "critic:safety",
           "verdict": "fail",
-          "detail": "The solution introduces a critical data loss risk by enforcing template immutability via a database trigger that blocks `UPDATE` statements on published rows, which prevents soft-deleting them (setting `deleted_at`) and breaks the platform's standard soft-delete pattern. This forces administrators to perform hard deletes to retire templates, a destructive side effect that contradicts the unified t"
+          "detail": "The solution introduces a safety defect where the immutability trigger locks the `status` column, yet the service layer's `publish_template` function attempts to update a row from `draft` to `published`. As written, the trigger would raise an exception on the sanctioned publish action (changing `status` on a row that is currently `draft` is fine, but if the trigger logic incorrectly applies to all"
         }
       ],
       "critic": {
         "passed": false,
         "score": 4,
         "blocked_by": [
-          "correctness"
+          "correctness",
+          "reproducibility"
         ],
-        "reason": "blocked by lens(es): correctness"
+        "reason": "blocked by lens(es): correctness, reproducibility"
       },
       "note": "dry-run only — nothing was submitted; the formal review may still differ"
     },

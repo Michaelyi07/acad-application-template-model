@@ -19,7 +19,7 @@ alembic upgrade head       # AC-3：upgrade 执行成功（见 VERIFICATION.md �
 alembic check              # 零漂移：No new upgrade operations detected
 alembic downgrade base     # AC-3：downgrade 执行成功（往返验证，见 VERIFICATION.md §1）
 
-python -m pytest -v        # 15 tests（AC-1/AC-2 + 字段约束），见 VERIFICATION.md §2
+python -m pytest -v        # 16 tests（AC-1/AC-2 + 字段约束），见 README 验证章节与 VERIFICATION.md §3
 ```
 
 ## Integration points (order dependency clause: stub/mock first)
@@ -55,22 +55,23 @@ $ alembic check
   No new upgrade operations detected.                     (exit code 0)
 
 $ python -m pytest -v
-  tests/test_template_immutable.py::test_revise_published_creates_version_plus_one PASSED
-  tests/test_template_immutable.py::test_old_application_still_points_to_old_version PASSED
-  tests/test_template_immutable.py::test_db_trigger_blocks_update_on_published_row PASSED
-  tests/test_template_immutable.py::test_draft_row_still_editable PASSED
-  tests/test_partial_unique.py::test_second_active_application_for_same_contact_session_fails PASSED
-  tests/test_partial_unique.py::test_withdrawn_frees_the_slot PASSED
-  tests/test_partial_unique.py::test_different_sessions_are_independent PASSED
-  tests/test_partial_unique.py::test_different_contacts_same_session_ok PASSED
-  tests/test_partial_unique.py::test_null_contact_non_member_applications_not_blocked PASSED
-  tests/test_constraints.py::test_attachment_file_ids_max_five PASSED
-  tests/test_constraints.py::test_completeness_must_be_0_to_100 PASSED
-  tests/test_constraints.py::test_status_must_be_one_of_seven_values PASSED
-  tests/test_constraints.py::test_decision_note_max_300_chars PASSED
-  tests/test_constraints.py::test_application_requires_existing_template PASSED
-  tests/test_constraints.py::test_database_url_is_postgres PASSED
-  ============================= 15 passed in 7.21s ==============================
+  tests/test_constraints.py::test_attachment_file_ids_max_five PASSED      [  6%]
+  tests/test_constraints.py::test_completeness_must_be_0_to_100 PASSED     [ 12%]
+  tests/test_constraints.py::test_status_must_be_one_of_seven_values PASSED [ 18%]
+  tests/test_constraints.py::test_decision_note_max_300_chars PASSED       [ 25%]
+  tests/test_constraints.py::test_application_requires_existing_template PASSED [ 31%]
+  tests/test_constraints.py::test_database_url_is_postgres PASSED          [ 37%]
+  tests/test_partial_unique.py::test_second_active_application_for_same_contact_session_fails PASSED [ 43%]
+  tests/test_partial_unique.py::test_withdrawn_frees_the_slot PASSED       [ 50%]
+  tests/test_partial_unique.py::test_different_sessions_are_independent PASSED [ 56%]
+  tests/test_partial_unique.py::test_different_contacts_same_session_ok PASSED [ 62%]
+  tests/test_partial_unique.py::test_null_contact_non_member_applications_not_blocked PASSED [ 68%]
+  tests/test_template_immutable.py::test_revise_published_creates_version_plus_one PASSED [ 75%]
+  tests/test_template_immutable.py::test_old_application_still_points_to_old_version PASSED [ 81%]
+  tests/test_template_immutable.py::test_db_trigger_blocks_update_on_published_row PASSED [ 87%]
+  tests/test_template_immutable.py::test_published_row_can_be_soft_deleted PASSED [ 93%]
+  tests/test_template_immutable.py::test_draft_row_still_editable PASSED   [100%]
+  ============================= 16 passed in 8.58s ==============================
 ```
 
 ## JSONB validation boundary (safety disclosure)
