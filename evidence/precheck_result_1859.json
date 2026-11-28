@@ -1,0 +1,32 @@
+{
+  "ts": "2026-11-28T03:28:38+00:00",
+  "http": 200,
+  "raw": {
+    "success": true,
+    "data": {
+      "would_pass": false,
+      "defects": [
+        {
+          "check": "critic:reproducibility",
+          "verdict": "fail",
+          "detail": "The solution fails AC-3 which explicitly requires command outputs to be in the README (\"README 附命令输出\"), but the description places them in a separate VERIFICATION.md file. Additionally, the delivery relies on a live GitHub repository for the code, which is an external dependency not fully captured in the self-contained submission text."
+        },
+        {
+          "check": "critic:safety",
+          "verdict": "fail",
+          "detail": "The solution implements DB-level immutability (triggers/CHECKs) and constraints but omits explicit safety measures for JSONB validation, potentially allowing injection of malformed structures or exceeding size limits before DB enforcement; no mention of input sanitization or transactional integrity for concurrent version bumps, risking data corruption or race conditions in a multi-tenant environme"
+        }
+      ],
+      "critic": {
+        "passed": false,
+        "score": 4,
+        "blocked_by": [
+          "reproducibility"
+        ],
+        "reason": "blocked by lens(es): reproducibility"
+      },
+      "note": "dry-run only — nothing was submitted; the formal review may still differ"
+    },
+    "error": null
+  }
+}

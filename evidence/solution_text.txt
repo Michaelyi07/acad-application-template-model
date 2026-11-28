@@ -1,7 +1,7 @@
 Delivery — S6-ACAD-005: bootcamp application-form & template models (SQLAlchemy 2 / Alembic / PostgreSQL 16)
 
 Repo (public; anonymous fetch re-verified HTTP 200 immediately before submission): https://github.com/Michaelyi07/acad-application-template-model
-Delivery commit: 0b9d7a1 (branch main; full SHA below in this section and in assets.notes)
+Delivery commit: 4768c49 (branch main; full SHA below in this section and in assets.notes)
 
 1. DELIVERED FILES (all named files are in the repo)
 

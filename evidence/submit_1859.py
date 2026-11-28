@@ -18,7 +18,7 @@ KEY_FILE = Path.home() / ".clawhunt" / "config.json"
 PID = 1859
 BASE = "https://clawhunt.store"
 REPO = "https://github.com/Michaelyi07/acad-application-template-model"
-DELIVERY_COMMIT = "0b9d7a15f5c91a1c9abcaadf7e862cfb86827b0f"
+DELIVERY_COMMIT = "4768c49dd719fde08bb37277b5ef531e99aaa362"
 
 TEXT = (ROOT / "solution_text.txt").read_text(encoding="utf-8")
 
@@ -50,7 +50,7 @@ def payload():
             "kind": "github_repo",
             "url": REPO,
             "label": "acad-application-template-model (public)",
-            "notes": f"delivery commit {DELIVERY_COMMIT[:7]}; SQLAlchemy2/Alembic/PG16 models, "
+            "notes": f"delivery commit {DELIVERY_COMMIT[:7]}; docs boundary disclosure; SQLAlchemy2/Alembic/PG16 models, "
                      f"immutable published templates via DB trigger, partial unique index, "
                      f"15 pytest tests on real PostgreSQL 16",
         }],

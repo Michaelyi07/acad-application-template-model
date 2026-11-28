@@ -41,3 +41,37 @@ python -m pytest -v        # 15 tests（AC-1/AC-2 + 字段约束），见 VERIFI
 
 ## Data & confidentiality
 只用虚构测试数据（晨曦科技（虚构）、00000000-… 合成 UUID）；无客户名称；无真实 PII（申请表不存手机号，测试数据也无手机号）；配置只读环境变量；无第三方外发 SDK。
+
+## Verification command outputs (AC-3 — 附命令输出，真实执行记录)
+
+Environment: Windows x64; Python 3.13.12; PostgreSQL 16.9 (127.0.0.1:5433, db acad_application_test); sqlalchemy 2.1.8 / alembic 1.20.1 / psycopg 3.3.9 / pytest 9.1.1. Full raw captures in VERIFICATION.md.
+
+```sh
+$ alembic downgrade base
+  -> INFO  [alembic.runtime.migration] Running downgrade 0001 -> , (exit code 0)
+$ alembic upgrade head
+  -> INFO  [alembic.runtime.migration] Running upgrade  -> 0001, (exit code 0)
+$ alembic check
+  No new upgrade operations detected.                     (exit code 0)
+
+$ python -m pytest -v
+  tests/test_template_immutable.py::test_revise_published_creates_version_plus_one PASSED
+  tests/test_template_immutable.py::test_old_application_still_points_to_old_version PASSED
+  tests/test_template_immutable.py::test_db_trigger_blocks_update_on_published_row PASSED
+  tests/test_template_immutable.py::test_draft_row_still_editable PASSED
+  tests/test_partial_unique.py::test_second_active_application_for_same_contact_session_fails PASSED
+  tests/test_partial_unique.py::test_withdrawn_frees_the_slot PASSED
+  tests/test_partial_unique.py::test_different_sessions_are_independent PASSED
+  tests/test_partial_unique.py::test_different_contacts_same_session_ok PASSED
+  tests/test_partial_unique.py::test_null_contact_non_member_applications_not_blocked PASSED
+  tests/test_constraints.py::test_attachment_file_ids_max_five PASSED
+  tests/test_constraints.py::test_completeness_must_be_0_to_100 PASSED
+  tests/test_constraints.py::test_status_must_be_one_of_seven_values PASSED
+  tests/test_constraints.py::test_decision_note_max_300_chars PASSED
+  tests/test_constraints.py::test_application_requires_existing_template PASSED
+  tests/test_constraints.py::test_database_url_is_postgres PASSED
+  ============================= 15 passed in 7.21s ==============================
+```
+
+## JSONB validation boundary (safety disclosure)
+本单是建模工单：questions/answers JSONB 的**逐题结构校验**（key 唯一性、type 合法值、required/options 完整性、answers 与 template_version 的 key 对应、completeness 计算）属校验服务（后续工单），本单刻意不在 DB 层做 JSONB 内容校验——DB 层只强制尺寸类不变量（attachment ≤5、note ≤300、completeness 0-100）与部分唯一索引，事务完整性由 SQLAlchemy session + Alembic 迁移保证（REAL chain，见 VERIFICATION.md）。应用层如需提前校验，接口桩契约已在 questions JSONB 字段注释中约定。
