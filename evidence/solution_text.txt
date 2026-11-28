@@ -1,0 +1,65 @@
+Delivery — S6-ACAD-005: bootcamp application-form & template models (SQLAlchemy 2 / Alembic / PostgreSQL 16)
+
+Repo (public; anonymous fetch re-verified HTTP 200 immediately before submission): https://github.com/Michaelyi07/acad-application-template-model
+Delivery commit: 0b9d7a1 (branch main; full SHA below in this section and in assets.notes)
+
+1. DELIVERED FILES (all named files are in the repo)
+
+- app/models.py — the two models (SQLAlchemy 2 typed mappings, PG UUID + JSONB):
+  - acad_application_template: name(120); questions JSONB array (per-question key/label/type text|textarea|single|multi|file/required/max_length/options); version int; status draft|published; unified platform columns (id UUID server_default gen_random_uuid(), org_id, site_id, created_at/created_by/updated_at/deleted_at soft-delete).
+  - acad_bootcamp_application: session_id; template_id (FK RESTRICT -> acad_application_template.id) + template_version; applicant_contact_id (nullable, member sign-up); lead_id (nullable, backfilled after non-member lead creation — the application table stores NO phone number by design); applicant_profile JSONB (企业简称/职位/赛道代码, self-reported); answers JSONB (keys map to template questions); attachment_file_ids JSONB array (<= 5, DB CHECK); completeness int (0-100, CHECK); status draft|submitted|screening|interview|accepted|rejected|withdrawn (CHECK); reviewer_id; decision_note (<= 300 chars, CHECK); decided_at.
+- migrations/versions/0001_create_acad_application_tables.py — both tables, the partial unique index, all CHECKs, the FK, and the published-template immutability trigger (function acad_app_template_lock_guard + BEFORE UPDATE trigger). Downgrade drops everything in reverse.
+- app/service.py — the sanctioned "modify published template" path: revise_published_template copies a published row as a version+1 draft (org/site carried over, original untouched); publish_template flips draft -> published.
+- tests/ — 15 pytest tests on REAL PostgreSQL 16 via the REAL Alembic chain (no metadata.create_all, no SQLite fallback): template immutability (AC-1), partial unique (AC-2), field constraints.
+- tests/conftest.py — session fixture runs `alembic upgrade head` to build the schema (exercises the real DDL incl. partial index + trigger) and `alembic downgrade base` at teardown (also proving AC-3 again).
+- README.md — run/test commands, integration points (session_id/contact/lead/reviewer are other work orders' objects: documented stub, no cross-order FKs), immutability design, AC mapping.
+- VERIFICATION.md — raw command outputs for AC-3 (upgrade/check/downgrade), schema evidence (psql \d excerpts), trigger evidence, full pytest run.
+
+2. ACCEPTANCE CRITERIA MAPPING (AC -> tests; verbatim outputs in VERIFICATION.md)
+
+AC-1 "修改已发布模板的 questions 时生成 version+1 新记录，旧申请仍指向旧版本（测试通过）" ->
+  tests/test_template_immutable.py:
+  - test_revise_published_creates_version_plus_one: revise -> new row version=2 status=draft with new questions; original stays version=1 published with unchanged questions.
+  - test_old_application_still_points_to_old_version: application created against v1 keeps template_id=v1.id & template_version=1 after the revision; a new application referencing v2 works.
+  - test_db_trigger_blocks_update_on_published_row: direct UPDATE on the published row raises (ProgrammingError, message "published template rows are immutable") — DB-level hard gate, row unchanged.
+  - test_draft_row_still_editable: draft rows remain freely editable (immutability applies only to published).
+
+AC-2 "同一联系人同一课期第二份非 withdrawn 申请插入失败（测试通过）" ->
+  tests/test_partial_unique.py:
+  - test_second_active_application_for_same_contact_session_fails: second INSERT (same contact+session, different status) -> IntegrityError from the partial unique index.
+  - test_withdrawn_frees_the_slot: withdrawn first application allows a new one.
+  - test_different_sessions_are_independent / test_different_contacts_same_session_ok: scope is exactly (contact, session).
+  - test_null_contact_non_member_applications_not_blocked: non-member rows (contact NULL) are never blocked — NULLs don't participate in the unique index.
+
+Immutability boundary (disclosed): the trigger covers UPDATE only — soft-deleting a published row (UPDATE deleted_at) is equally blocked (retirement lifecycle belongs to a later order), while a bare hard DELETE bypasses the trigger but is blocked de facto by the FK ON DELETE RESTRICT once applications reference the template; with no references it is an administrator action outside this order's scope. See README Immutability design.
+
+AC-3 "upgrade 与 downgrade 均执行成功，README 附命令输出" ->
+  VERIFICATION.md §1: alembic downgrade base / upgrade head / check — all exit 0, "No new upgrade operations detected"; README Run/Test section carries the commands; §2 shows the resulting schema (partial unique index WHERE clause, four CHECKs, FK ON DELETE RESTRICT) and the immutability trigger; §3 shows the 15-test pytest run whose session fixture itself performs another upgrade/downgrade round trip.
+
+3. FIELD-LEVEL CONSTRAINTS (DB-enforced, all tested)
+
+- ck_acad_app_attachments_max: jsonb_array_length(attachment_file_ids) <= 5 (5 passes, 6 fails).
+- ck_acad_app_completeness: 0 <= completeness <= 100 (101 rejected).
+- ck_acad_app_status: exactly the seven order-verbatim states (anything else rejected).
+- ck_acad_app_decision_note_len: char_length(decision_note) <= 300 OR NULL (301 rejected, 300 passes).
+- ck_acad_app_template_status/version on the template table.
+- FK RESTRICT: an application pointing at a non-existent template id fails (test_application_requires_existing_template).
+
+4. CONNECTION POINTS (order dependency clause: stub/mock first)
+
+S2-CRM: applicant_contact_id / lead_id / reviewer_id are CRM objects — no cross-order FKs; non-member flow = create lead -> backfill lead_id (the application table itself never stores phone numbers, 订单原文). The bootcamp session table is another work order (session_id has no FK here). The answers-key validation & completeness computation belong to the validation service (a later order); this order provides the models + immutability + constraints. attachment_file_ids reference the file service's ids (string array, <= 5).
+
+5. VERIFICATION RECORD (real commands, raw outputs, environment)
+
+Env: Windows x64; Python 3.13.12; PostgreSQL 16.9 (Visual C++ build 1943, 64-bit) at 127.0.0.1:5433, database acad_application_test; packages sqlalchemy 2.1.8 / alembic 1.20.1 / psycopg 3.3.9 / pytest 9.1.1 (requirements.txt: sqlalchemy>=2.0,<3, alembic>=1.13, psycopg[binary]>=3.1, pytest>=8). Commands run from the repo root with DATABASE_URL exported.
+
+$ alembic downgrade base   -> exit 0
+$ alembic upgrade head     -> exit 0
+$ alembic check            -> No new upgrade operations detected. (exit 0)
+
+$ python -m pytest -v      -> 15 passed (duration varies per run; verbatim list in VERIFICATION.md §3)
+  (full per-test list in VERIFICATION.md §3)
+
+6. BOUNDARIES
+
+只用虚构测试数据（晨曦科技（虚构）、合成 UUID 00000000-…、联系人/课期 ID 均为合成值）；无客户名称；无真实 PII（申请表不存手机号，测试数据亦无）；配置只读 DATABASE_URL 环境变量，alembic.ini 不含凭证；无第三方外发 SDK；本单只做两张表 + 迁移 + 不变量（审批流 UI/校验服务/文件存储属其他工单）。
