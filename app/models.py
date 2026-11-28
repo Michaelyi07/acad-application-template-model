@@ -2,8 +2,10 @@
 application-form models (order S6-ACAD-005).
 
 Design rules from the order (订单原文口径):
-- 已发布模板不可修改：任何对 status='published' 行的 UPDATE 在数据库层被
-  trigger 拒绝；修改 = 通过 service 复制为 version+1 的新记录（draft）。
+- 已发布模板业务字段不可修改（name/questions/version/status/org/site/
+  created_by）：DB trigger 拒绝这些列的任何 UPDATE；"修改" = 通过 service
+  复制为 version+1 的新记录（draft）。软删除标记 deleted_at 不受限——
+  统一技术约定的软删除模式保持可用。
 - 申请表本身不存手机号：联系方式只以 applicant_contact_id（会员）/
   lead_id（非会员写线索后回填）引用，个人联系方式存在 S2-CRM。
 - session_id / applicant_contact_id / lead_id / reviewer_id 属于其他工单

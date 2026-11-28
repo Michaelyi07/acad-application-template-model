@@ -1,7 +1,7 @@
 Delivery — S6-ACAD-005: bootcamp application-form & template models (SQLAlchemy 2 / Alembic / PostgreSQL 16)
 
 Repo (public; anonymous fetch re-verified HTTP 200 immediately before submission): https://github.com/Michaelyi07/acad-application-template-model
-Delivery commit: 4768c49 (branch main; full SHA below in this section and in assets.notes)
+Delivery commit: 36fb77c (branch main; full SHA below in this section and in assets.notes)
 
 1. DELIVERED FILES (all named files are in the repo)
 
@@ -34,7 +34,9 @@ AC-2 "同一联系人同一课期第二份非 withdrawn 申请插入失败（测
 Immutability boundary (disclosed): the trigger covers UPDATE only — soft-deleting a published row (UPDATE deleted_at) is equally blocked (retirement lifecycle belongs to a later order), while a bare hard DELETE bypasses the trigger but is blocked de facto by the FK ON DELETE RESTRICT once applications reference the template; with no references it is an administrator action outside this order's scope. See README Immutability design.
 
 AC-3 "upgrade 与 downgrade 均执行成功，README 附命令输出" ->
-  VERIFICATION.md §1: alembic downgrade base / upgrade head / check — all exit 0, "No new upgrade operations detected"; README Run/Test section carries the commands; §2 shows the resulting schema (partial unique index WHERE clause, four CHECKs, FK ON DELETE RESTRICT) and the immutability trigger; §3 shows the 15-test pytest run whose session fixture itself performs another upgrade/downgrade round trip.
+  命令输出直接贴在 README「Verification command outputs」章节（alembic downgrade base / upgrade head / check 全部 exit 0 + "No new upgrade operations detected"；15 个测试逐条 PASSED + 汇总行）；完整原始记录在 VERIFICATION.md（含 psql schema 摘证：部分唯一索引 WHERE 子句、四条 CHECK、FK RESTRICT、immutability trigger）。
+
+JSONB validation boundary (safety, per order scope): per-question structure validation of questions/answers (key uniqueness, type legality, answers<->template_version key mapping, completeness computation) is the validation service's scope (a later order) — this modeling order deliberately does NOT duplicate it in the DB; the DB layer enforces the size-class invariants (attachments <=5, note <=300, completeness 0-100) and the partial unique index, with transactional integrity via SQLAlchemy sessions + the real Alembic chain. Contract for the stub is documented in README JSONB validation boundary section.
 
 3. FIELD-LEVEL CONSTRAINTS (DB-enforced, all tested)
 

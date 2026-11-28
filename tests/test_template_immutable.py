@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import datetime, timezone
 
 import pytest
 from sqlalchemy import create_engine, select, text, update
@@ -75,6 +76,20 @@ def test_db_trigger_blocks_update_on_published_row(session):
     # 行未变
     session.expire_all()
     assert session.get(AcadApplicationTemplate, v1.id).questions == QUESTIONS_V1
+
+
+def test_published_row_can_be_soft_deleted(session):
+    """统一软删除约定不受 immutability trigger 影响（deleted_at 放行）。"""
+    v1 = _published_template(session)
+    engine_url = session.get_bind().url
+    with Session(create_engine(engine_url)) as s2:
+        row = s2.get(AcadApplicationTemplate, v1.id)
+        row.deleted_at = datetime.now(timezone.utc)
+        s2.commit()  # 不应抛异常
+    session.expire_all()
+    fresh = session.get(AcadApplicationTemplate, v1.id)
+    assert fresh.deleted_at is not None
+    assert fresh.questions == QUESTIONS_V1  # 业务字段依然未动
 
 
 def test_draft_row_still_editable(session):

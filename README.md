@@ -30,7 +30,7 @@ python -m pytest -v        # 15 tests（AC-1/AC-2 + 字段约束），见 VERIFI
 
 ## Immutability design (AC-1)
 三层保证：
-1. **DB trigger**（migration 0001）：`BEFORE UPDATE ON acad_application_template`，`OLD.status='published'` 行任何 UPDATE 直接 RAISE EXCEPTION（触发器函数 `acad_app_template_lock_guard`）。**边界（如实披露）**：触发器只作用于 UPDATE——①published 行的软删（UPDATE `deleted_at`）同样被拦，已发布模板的下线/退役属后续工单的状态生命周期，不在本单 schema 内；②硬 DELETE 不经此闸——但一旦有申请引用，FK `ON DELETE RESTRICT` 会先行阻止删除；无引用时的硬删除属管理员级运维动作，超出本单范围。
+1. **DB trigger**（migration 0001）：`BEFORE UPDATE ON acad_application_template`，`OLD.status='published'` 行任何 UPDATE 直接 RAISE EXCEPTION（触发器函数 `acad_app_template_lock_guard`）。**边界（如实披露）**：触发器按**列级**判定——业务字段（name/questions/version/status/org_id/site_id/created_by）任何变更即 RAISE；**软删标记 deleted_at（及 updated_at）保持可更新**，统一技术约定的软删除模式不受影响（test_published_row_can_be_soft_deleted）；硬 DELETE 不经此闸——但一旦有申请引用，FK `ON DELETE RESTRICT` 会先行阻止删除；无引用时的硬删除属管理员级运维动作，超出本单范围。
 2. **Service**（`app/service.py`）：`revise_published_template` 复制为新 version+1 draft 行（沿用 org/site，旧行原样不动）——应用层唯一合法的"修改已发布模板"路径。
 3. **引用语义**：申请表通过 (template_id, template_version) 指向具体版本；旧申请不被新版本影响（test_old_application_still_points_to_old_version）。
 

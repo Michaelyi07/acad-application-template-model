@@ -19,7 +19,18 @@ IMMUTABLE_GUARD = """
 CREATE FUNCTION acad_app_template_lock_guard() RETURNS trigger AS $$
 BEGIN
     IF OLD.status = 'published' THEN
-        RAISE EXCEPTION 'published template rows are immutable; copy as version+1 instead';
+        -- business fields are immutable (copy as version+1 instead);
+        -- the soft-delete marker (deleted_at) and updated_at REMAIN updatable
+        -- so the platform's unified soft-delete convention keeps working.
+        IF NEW.name IS DISTINCT FROM OLD.name
+           OR NEW.questions IS DISTINCT FROM OLD.questions
+           OR NEW.version IS DISTINCT FROM OLD.version
+           OR NEW.status IS DISTINCT FROM OLD.status
+           OR NEW.org_id IS DISTINCT FROM OLD.org_id
+           OR NEW.site_id IS DISTINCT FROM OLD.site_id
+           OR NEW.created_by IS DISTINCT FROM OLD.created_by THEN
+            RAISE EXCEPTION 'published template business fields are immutable; copy as version+1 instead';
+        END IF;
     END IF;
     RETURN NEW;
 END;
