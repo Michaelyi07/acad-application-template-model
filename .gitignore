@@ -1,0 +1,7 @@
+node_modules/
+dist/
+test-results/
+__pycache__/
+.pytest_cache/
+*.pyc
+.alembic.ini.bak*
